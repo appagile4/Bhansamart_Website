@@ -128,6 +128,7 @@ export default function WithdrawalRequestsPage() {
       )}
       {creating && (
         <CreateWithdrawalModal
+          fallbackVendors={vendors.data?.data}
           onClose={() => setCreating(false)}
           onDone={(m) => {
             setCreating(false);

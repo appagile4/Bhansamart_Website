@@ -25,9 +25,19 @@ export default function CustomersPage() {
   const summary = useMemo(
     () => ({
       customers: customers.length,
-      orders: customers.reduce((n, c) => n + (c.orderCount || 0), 0),
+      orders: customers.reduce((n, c) => n + (c.orderCount || (c as any).ordersCount || 0), 0),
       products: customers.reduce((n, c) => n + (c.productCount || 0), 0),
       cancelled: customers.reduce((n, c) => n + (c.cancelledCount || 0), 0),
+    }),
+    [customers]
+  );
+
+  const counts = useMemo(
+    () => ({
+      all: customers.length,
+      active: customers.filter((c) => (c.orderCount || (c as any).ordersCount || 0) - (c.cancelledCount || 0) > 0).length,
+      cancelled: customers.filter((c) => (c.cancelledCount || 0) > 0).length,
+      top_buyers: customers.filter((c) => (c.totalSpent || 0) > 0).length,
     }),
     [customers]
   );
@@ -35,9 +45,17 @@ export default function CustomersPage() {
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
     let list = customers.filter((c) => !q || [c.name, c.phone, c.email].some((f) => (f || "").toLowerCase().includes(q)));
-    if (filter === "active") list = list.filter((c) => c.orderCount - c.cancelledCount > 0);
-    if (filter === "cancelled") list = list.filter((c) => c.cancelledCount > 0);
-    if (filter === "top_buyers") list = [...list].sort((a, b) => (b.totalSpent || 0) - (a.totalSpent || 0));
+    if (filter === "active") {
+      list = list.filter((c) => {
+        const orders = c.orderCount || (c as any).ordersCount || 0;
+        const cancelled = c.cancelledCount || 0;
+        return orders - cancelled > 0;
+      });
+    } else if (filter === "cancelled") {
+      list = list.filter((c) => (c.cancelledCount || 0) > 0);
+    } else if (filter === "top_buyers") {
+      list = [...list].sort((a, b) => (b.totalSpent || 0) - (a.totalSpent || 0));
+    }
     return list;
   }, [customers, filter, search]);
 
@@ -73,7 +91,7 @@ export default function CustomersPage() {
           />
         </div>
 
-        <Tabs tabs={FILTERS} active={filter} onChange={setFilter} />
+        <Tabs tabs={FILTERS} active={filter} onChange={setFilter} counts={counts} />
 
         {error && <ErrorBanner message={error} onRetry={reload} />}
 
@@ -81,7 +99,31 @@ export default function CustomersPage() {
           <LoadingBlock text="Fetching store customers…" />
         ) : visible.length === 0 ? (
           <div className="bg-white rounded-2xl border border-slate-100">
-            <EmptyState icon={Users} title="No customers yet" text="Customers who order from your store will be listed here." />
+            <EmptyState
+              icon={Users}
+              title={
+                search
+                  ? "No matching customers"
+                  : filter === "cancelled"
+                  ? "No Cancellations"
+                  : filter === "active"
+                  ? "No Active Customers"
+                  : filter === "top_buyers"
+                  ? "No Purchase History"
+                  : "No customers yet"
+              }
+              text={
+                search
+                  ? "Try a different search term."
+                  : filter === "cancelled"
+                  ? "None of your customers have cancelled an order."
+                  : filter === "active"
+                  ? "No customers with active orders right now."
+                  : filter === "top_buyers"
+                  ? "Customer spend history will appear once orders are completed."
+                  : "Customers who order from your store will be listed here."
+              }
+            />
           </div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-2 2xl:grid-cols-3 gap-4">

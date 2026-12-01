@@ -60,13 +60,18 @@ export default function WithdrawModal({
           <button type="button" onClick={close} className={btn.ghost}>
             Cancel
           </button>
-          <button type="button" disabled={busy || !bank?.accountNumber} onClick={submit} className={btn.primary}>
+          <button type="button" disabled={busy || !bank?.accountNumber || available < 100} onClick={submit} className={btn.primary}>
             {busy ? "Submitting…" : "Confirm Withdrawal"}
           </button>
         </>
       }
     >
       <div className="space-y-4">
+        {available < 100 && (
+          <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 p-2.5 rounded-xl">
+            Minimum withdrawal amount is NPR 100. Payouts can be requested once customer orders settle into your available balance.
+          </p>
+        )}
         <div className="rounded-xl bg-vendor-soft p-3 flex items-center justify-between">
           <span className="text-xs font-semibold text-vendor-dark">Available to withdraw</span>
           <span className="text-lg font-extrabold text-vendor-dark">{npr(available)}</span>

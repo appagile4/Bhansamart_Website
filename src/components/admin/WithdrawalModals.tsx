@@ -105,16 +105,18 @@ export function CreateWithdrawalModal({
   vendorId: initialVendorId,
   vendorName: initialVendorName,
   available: initialAvailable,
+  fallbackVendors,
   onClose,
   onDone,
 }: {
   vendorId?: string;
   vendorName?: string;
   available?: number;
+  fallbackVendors?: AdminVendor[];
   onClose: () => void;
   onDone: (m: string) => void;
 }) {
-  const [vendors, setVendors] = useState<AdminVendor[]>([]);
+  const [vendors, setVendors] = useState<AdminVendor[]>(fallbackVendors || []);
   const [loadingVendors, setLoadingVendors] = useState(false);
   const [search, setSearch] = useState("");
   const [selectedVendor, setSelectedVendor] = useState<Partial<AdminVendor> | null>(() => {
@@ -146,16 +148,32 @@ export function CreateWithdrawalModal({
       setLoadingVendors(true);
       try {
         const res = await api.getVendors({ limit: 100 });
-        if (!cancelled && res.data) {
+        if (!cancelled && res.data && res.data.length > 0) {
           setVendors(res.data);
-          // If we had an initial vendorId, find full details from list
           if (initialVendorId) {
             const found = res.data.find((v) => v._id === initialVendorId);
             if (found) setSelectedVendor(found);
           }
+        } else {
+          // Fallback to store options
+          const storeOpt = await api.getStoreOptions();
+          if (!cancelled && storeOpt.data && storeOpt.data.length > 0) {
+            setVendors(storeOpt.data);
+            if (initialVendorId) {
+              const found = storeOpt.data.find((v) => v._id === initialVendorId);
+              if (found) setSelectedVendor(found);
+            }
+          }
         }
-      } catch (err) {
-        console.warn("Could not fetch vendors for withdrawal selector:", err);
+      } catch {
+        try {
+          const storeOpt = await api.getStoreOptions();
+          if (!cancelled && storeOpt.data && storeOpt.data.length > 0) {
+            setVendors(storeOpt.data);
+          }
+        } catch {
+          // Keep fallbackVendors if available
+        }
       } finally {
         if (!cancelled) setLoadingVendors(false);
       }
@@ -166,14 +184,54 @@ export function CreateWithdrawalModal({
     };
   }, [initialVendorId]);
 
+  // Debounced server-side search when typing query
+  useEffect(() => {
+    const q = search.trim();
+    if (!q || q.length < 2) return;
+    const timer = setTimeout(async () => {
+      try {
+        const res = await api.getVendors({ search: q, limit: 50 });
+        if (res.data && res.data.length > 0) {
+          setVendors((prev) => {
+            const existing = new Set(prev.map((v) => v._id));
+            const fresh = res.data.filter((v) => !existing.has(v._id));
+            return [...prev, ...fresh];
+          });
+        }
+      } catch {
+        // silent
+      }
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+
   const filteredVendors = useMemo(() => {
     if (!search.trim()) return vendors;
     const q = search.trim().toLowerCase();
     return vendors.filter((v) => {
       const bName = (v.businessDetails?.businessName || "").toLowerCase();
       const sName = (v.sellerDetails?.sellerName || "").toLowerCase();
+      const brandName = (v.brandDetails?.brandName || "").toLowerCase();
+      const storeName = ((v as any).storeName || (v as any).name || "").toLowerCase();
+      const uName = (typeof v.userId === "object" && v.userId ? (v.userId as any).name || "" : "").toLowerCase();
+      const uEmail = (typeof v.userId === "object" && v.userId ? (v.userId as any).email || "" : "").toLowerCase();
+      const bEmail = (v.businessDetails?.businessEmail || "").toLowerCase();
+      const sEmail = (v.sellerDetails?.sellerEmail || "").toLowerCase();
       const phone = (v.sellerDetails?.sellerPhone || v.businessDetails?.businessPhone || "").toLowerCase();
-      return bName.includes(q) || sName.includes(q) || phone.includes(q);
+      const city = (v.shippingLocations?.city || v.sellerDetails?.city || "").toLowerCase();
+
+      return (
+        bName.includes(q) ||
+        sName.includes(q) ||
+        brandName.includes(q) ||
+        storeName.includes(q) ||
+        uName.includes(q) ||
+        uEmail.includes(q) ||
+        bEmail.includes(q) ||
+        sEmail.includes(q) ||
+        phone.includes(q) ||
+        city.includes(q)
+      );
     });
   }, [vendors, search]);
 
@@ -194,7 +252,7 @@ export function CreateWithdrawalModal({
     }
     const amt = parseFloat(amount);
     if (isNaN(amt) || amt <= 0) {
-      return setError("Enter a valid withdrawal amount.");
+      return setError("Please enter a valid withdrawal amount greater than NPR 0.");
     }
     if (amt > currentAvailable) {
       return setError(`Withdrawal amount (${npr(amt)}) exceeds vendor available balance (${npr(currentAvailable)}).`);
@@ -218,6 +276,8 @@ export function CreateWithdrawalModal({
 
   const vendorStoreName =
     selectedVendor?.businessDetails?.businessName ||
+    selectedVendor?.brandDetails?.brandName ||
+    (selectedVendor as any)?.storeName ||
     selectedVendor?.sellerDetails?.sellerName ||
     "Store";
 
@@ -254,7 +314,7 @@ export function CreateWithdrawalModal({
             </button>
             <button
               type="button"
-              disabled={busy || !selectedVendor || numAmount <= 0 || exceedsBalance}
+              disabled={busy}
               onClick={submit}
               className={`${btn.primary} bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 disabled:opacity-50`}
             >
@@ -265,6 +325,12 @@ export function CreateWithdrawalModal({
       }
     >
       <div className="space-y-4">
+        {error && (
+          <div className="rounded-xl bg-rose-50 border border-rose-200 p-3 flex items-start gap-2.5 text-xs text-rose-800 font-semibold animate-fade-in">
+            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+            <span>{error}</span>
+          </div>
+        )}
         {/* Step 1: Vendor Selection */}
         <div>
           <div className="flex items-center justify-between mb-1.5">
@@ -429,7 +495,6 @@ export function CreateWithdrawalModal({
                 setAmount(e.target.value.replace(/[^\d.]/g, ""));
                 setError(null);
               }}
-              disabled={!selectedVendor}
             />
           </div>
 

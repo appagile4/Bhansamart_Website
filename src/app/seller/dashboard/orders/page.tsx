@@ -2,10 +2,10 @@
 
 import React, { Suspense, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Package, RefreshCw, Search } from "lucide-react";
+import { Check, Package, RefreshCw, Search } from "lucide-react";
 import { useAppDispatch } from "@/redux/hooks";
 import { useVendor } from "@/lib/seller/useVendor";
-import { fetchVendorOrders } from "@/redux/slices/vendorSlice";
+import { fetchVendorOrders, fetchVendorStats } from "@/redux/slices/vendorSlice";
 import OrderCard from "@/components/vendor/OrderCard";
 import { ORDER_TABS, OrderTabKey, orderMatchesTab, toOrderTab } from "@/lib/seller/format";
 import { EmptyState, LoadingBlock, PageHeader, Tabs, btn } from "@/components/vendor/ui";
@@ -26,8 +26,26 @@ function OrdersView() {
 
   const tab = toOrderTab(params.get("status") || params.get("tab"));
   const [query, setQuery] = useState("");
+  const [refreshing, setRefreshing] = useState(false);
+  const [feedback, setFeedback] = useState<string | null>(null);
 
   const setTab = (key: OrderTabKey) => router.replace(key === "all" ? "/seller/dashboard/orders" : `/seller/dashboard/orders?status=${key}`);
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    setFeedback(null);
+    try {
+      await dispatch(fetchVendorOrders()).unwrap();
+      dispatch(fetchVendorStats());
+      setFeedback("Refreshed");
+      setTimeout(() => setFeedback(null), 2500);
+    } catch {
+      setFeedback("Refresh failed");
+      setTimeout(() => setFeedback(null), 2500);
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   const counts = useMemo(() => {
     const c = {} as Record<OrderTabKey, number>;
@@ -38,15 +56,34 @@ function OrdersView() {
   }, [orders]);
 
   const visible = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const rawQ = query.trim().toLowerCase();
+    const cleanQ = rawQ.replace(/^#/, "");
     return orders.filter((o) => {
-      if (!orderMatchesTab(o.orderStatus, tab)) return false;
-      if (!q) return true;
       const name = (o.customer?.name || o.customerName || "").toLowerCase();
       const phone = o.customer?.phone || o.deliveryAddress?.phone || "";
-      return o.orderNumber.toLowerCase().includes(q) || name.includes(q) || phone.includes(q);
+      const num = (o.orderNumber || "").toLowerCase();
+      const numWithHash = `#${num}`;
+
+      const matchesSearch =
+        !cleanQ ||
+        num.includes(cleanQ) ||
+        numWithHash.includes(rawQ) ||
+        name.includes(cleanQ) ||
+        phone.includes(cleanQ);
+
+      if (!matchesSearch) return false;
+
+      // If user specifically entered an order number query, surface it across all tabs
+      const isOrderNumMatch = cleanQ && (num.includes(cleanQ) || numWithHash.includes(rawQ));
+      if (!isOrderNumMatch && !orderMatchesTab(o.orderStatus, tab)) {
+        return false;
+      }
+
+      return true;
     });
   }, [orders, tab, query]);
+
+  const isBusy = ordersLoading || refreshing;
 
   return (
     <>
@@ -54,9 +91,16 @@ function OrdersView() {
         title="Order Management"
         subtitle="Accept, prepare and hand over orders — new orders appear here instantly."
         actions={
-          <button type="button" onClick={() => dispatch(fetchVendorOrders())} className={btn.outline} disabled={ordersLoading}>
-            <RefreshCw className={`w-4 h-4 ${ordersLoading ? "animate-spin" : ""}`} /> Refresh
-          </button>
+          <div className="flex items-center gap-2">
+            {feedback && (
+              <span className="text-xs font-semibold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-lg flex items-center gap-1 animate-fade-in">
+                <Check className="w-3.5 h-3.5" /> {feedback}
+              </span>
+            )}
+            <button type="button" onClick={handleRefresh} className={btn.outline} disabled={isBusy} aria-label="Refresh orders">
+              <RefreshCw className={`w-4 h-4 ${isBusy ? "animate-spin" : ""}`} /> Refresh
+            </button>
+          </div>
         }
       />
 
@@ -67,7 +111,7 @@ function OrdersView() {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search order # or customer..."
+            placeholder="Search order # (e.g. #BM-...) or customer..."
             aria-label="Search orders"
             className="w-full h-11 bg-white text-sm pl-10 pr-4 rounded-xl border border-slate-200 focus:border-vendor-dark focus:ring-2 focus:ring-vendor-100 focus:outline-none"
           />

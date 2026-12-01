@@ -65,7 +65,7 @@ function FinanceView() {
             <button type="button" onClick={refresh} className={btn.outline} aria-label="Refresh">
               <RefreshCw className={`w-4 h-4 ${loading ? "animate-spin" : ""}`} />
             </button>
-            <button type="button" onClick={() => setWithdrawOpen(true)} className={btn.primary} disabled={!wallet?.withdrawableBalance}>
+            <button type="button" onClick={() => setWithdrawOpen(true)} className={btn.primary} aria-label="Withdraw">
               <Wallet className="w-4 h-4" /> Withdraw
             </button>
           </>
@@ -88,8 +88,7 @@ function FinanceView() {
             <button
               type="button"
               onClick={() => setWithdrawOpen(true)}
-              disabled={!wallet?.withdrawableBalance}
-              className="h-10 rounded-lg bg-white text-vendor-dark font-extrabold text-sm hover:bg-vendor-soft cursor-pointer disabled:opacity-60"
+              className="h-10 rounded-lg bg-white text-vendor-dark font-extrabold text-sm hover:bg-vendor-soft cursor-pointer transition-colors"
             >
               Request Withdrawal
             </button>

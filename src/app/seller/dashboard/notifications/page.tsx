@@ -9,7 +9,7 @@ import { fetchVendorNotifications, markAllVendorNotificationsRead, markVendorNot
 import type { SellerNotification } from "@/lib/seller/types";
 import { formatDateTime, timeAgo } from "@/lib/seller/format";
 import { notificationHref } from "@/components/vendor/VendorHeader";
-import { Card, EmptyState, PageHeader, Tabs, btn } from "@/components/vendor/ui";
+import { Card, EmptyState, ErrorBanner, PageHeader, SuccessBanner, Tabs, btn } from "@/components/vendor/ui";
 
 const FILTERS = [
   { key: "ALL", label: "All" },
@@ -36,6 +36,8 @@ export default function NotificationsPage() {
   const { notifications, unreadNotificationsCount } = useVendor();
   const [filter, setFilter] = useState<FilterKey>("ALL");
   const [refreshing, setRefreshing] = useState(false);
+  const [markingAll, setMarkingAll] = useState(false);
+  const [statusMessage, setStatusMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   const visible = useMemo(
     () =>
@@ -60,6 +62,21 @@ export default function NotificationsPage() {
     setRefreshing(false);
   };
 
+  const handleMarkAllRead = async () => {
+    setMarkingAll(true);
+    setStatusMessage(null);
+    try {
+      await dispatch(markAllVendorNotificationsRead()).unwrap();
+      setStatusMessage({ type: "success", text: "All notifications marked as read." });
+      setTimeout(() => setStatusMessage(null), 3000);
+    } catch (e: any) {
+      setStatusMessage({ type: "error", text: typeof e === "string" ? e : e?.message || "Failed to mark notifications as read." });
+      setTimeout(() => setStatusMessage(null), 4000);
+    } finally {
+      setMarkingAll(false);
+    }
+  };
+
   return (
     <>
       <PageHeader
@@ -67,16 +84,25 @@ export default function NotificationsPage() {
         subtitle={unreadNotificationsCount ? `${unreadNotificationsCount} unread` : "You're all caught up"}
         actions={
           <>
-            <button type="button" onClick={refresh} className={btn.outline} aria-label="Refresh">
+            <button type="button" onClick={refresh} className={btn.outline} aria-label="Refresh" disabled={refreshing}>
               <RefreshCw className={`w-4 h-4 ${refreshing ? "animate-spin" : ""}`} />
             </button>
-            <button type="button" onClick={() => dispatch(markAllVendorNotificationsRead())} disabled={!unreadNotificationsCount} className={btn.primary}>
-              <CheckCheck className="w-4 h-4" /> Mark all as read
+            <button
+              type="button"
+              onClick={handleMarkAllRead}
+              disabled={markingAll || !unreadNotificationsCount}
+              className={btn.primary}
+              aria-label="Mark all notifications as read"
+            >
+              <CheckCheck className={`w-4 h-4 ${markingAll ? "animate-spin" : ""}`} />
+              {markingAll ? "Marking…" : "Mark all as read"}
             </button>
           </>
         }
       />
       <div className="space-y-4">
+        {statusMessage?.type === "success" && <SuccessBanner message={statusMessage.text} />}
+        {statusMessage?.type === "error" && <ErrorBanner message={statusMessage.text} />}
         <Tabs
           tabs={FILTERS}
           active={filter}
