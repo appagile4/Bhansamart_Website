@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, connection } from "next/server";
 import { getBackendApiUrl } from "@/lib/apiConfig";
 import { SectionCategoryData } from "@/lib/constants/categories";
 
@@ -35,7 +35,8 @@ function toSections(categories: BackendCategory[]): SectionCategoryData[] {
   }));
 }
 
-export async function GET(req: NextRequest) {
+export async function GET(_req: NextRequest) {
+  await connection();
   try {
     const backendUrl = getBackendApiUrl();
 

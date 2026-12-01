@@ -280,7 +280,7 @@ export default function ContactUsPage() {
                       }}
                       onBlur={() => setNameError(validateName(formData.name))}
                       placeholder="e.g. Ayushmaan Sharma"
-                      className={`w-full text-xs px-3.5 py-2.5 bg-slate-50 border rounded-xl focus:outline-none transition ${
+                      className={`w-full text-xs text-slate-900 placeholder:text-slate-400 px-3.5 py-2.5 bg-slate-50 border rounded-xl focus:outline-none transition ${
                         nameError
                           ? "border-red-500 focus:border-red-500 bg-red-50/20"
                           : "border-slate-200 focus:border-[#0C831F] focus:bg-white"
@@ -308,7 +308,7 @@ export default function ContactUsPage() {
                       }}
                       onBlur={() => setPhoneError(validatePhone(formData.phone))}
                       placeholder="e.g. 9868686868"
-                      className={`w-full text-xs px-3.5 py-2.5 bg-slate-50 border rounded-xl focus:outline-none transition ${
+                      className={`w-full text-xs text-slate-900 placeholder:text-slate-400 px-3.5 py-2.5 bg-slate-50 border rounded-xl focus:outline-none transition ${
                         phoneError
                           ? "border-red-500 focus:border-red-500 bg-red-50/20"
                           : "border-slate-200 focus:border-[#0C831F] focus:bg-white"
@@ -333,7 +333,7 @@ export default function ContactUsPage() {
                         setFormData((p) => ({ ...p, email: e.target.value }))
                       }
                       placeholder="e.g. name@example.com"
-                      className="w-full text-xs px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-[#0C831F] focus:bg-white transition"
+                      className="w-full text-xs text-slate-900 placeholder:text-slate-400 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-[#0C831F] focus:bg-white transition"
                     />
                   </div>
 
@@ -351,7 +351,7 @@ export default function ContactUsPage() {
                         }))
                       }
                       placeholder="e.g. BM-261110-8958"
-                      className="w-full text-xs px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-[#0C831F] focus:bg-white transition"
+                      className="w-full text-xs text-slate-900 placeholder:text-slate-400 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-[#0C831F] focus:bg-white transition"
                     />
                   </div>
                 </div>
@@ -365,24 +365,24 @@ export default function ContactUsPage() {
                     onChange={(e) =>
                       setFormData((p) => ({ ...p, subject: e.target.value }))
                     }
-                    className="w-full text-xs px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-[#0C831F] focus:bg-white transition cursor-pointer"
+                    className="w-full text-xs text-slate-900 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-[#0C831F] focus:bg-white transition cursor-pointer"
                   >
-                    <option value="Order Status / Delivery Query">
+                    <option value="Order Status / Delivery Query" className="text-slate-900 bg-white">
                       Order Status / Delivery Query
                     </option>
-                    <option value="Damaged or Missing Item">
+                    <option value="Damaged or Missing Item" className="text-slate-900 bg-white">
                       Damaged or Missing Item
                     </option>
-                    <option value="Refund & Return Request">
+                    <option value="Refund & Return Request" className="text-slate-900 bg-white">
                       Refund &amp; Return Request
                     </option>
-                    <option value="Payment / Billing Issue">
+                    <option value="Payment / Billing Issue" className="text-slate-900 bg-white">
                       Payment / Billing Issue
                     </option>
-                    <option value="Vendor / Partner Inquiries">
+                    <option value="Vendor / Partner Inquiries" className="text-slate-900 bg-white">
                       Vendor / Partner Inquiries
                     </option>
-                    <option value="Other Feedback">Other Feedback</option>
+                    <option value="Other Feedback" className="text-slate-900 bg-white">Other Feedback</option>
                   </select>
                 </div>
 
@@ -398,7 +398,7 @@ export default function ContactUsPage() {
                       setFormData((p) => ({ ...p, message: e.target.value }))
                     }
                     placeholder="Describe your issue or question in detail..."
-                    className="w-full text-xs px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-[#0C831F] focus:bg-white transition resize-none"
+                    className="w-full text-xs text-slate-900 placeholder:text-slate-400 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-[#0C831F] focus:bg-white transition resize-none"
                   />
                 </div>
 
